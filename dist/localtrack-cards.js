@@ -1,5 +1,4 @@
-/* BEGIN BUSCH SHARED UI 0.5.3 sha256:0c02d26db175145327cecc2ee2db5a44fef850a8bb7af07c913af77f977d386f */
-/** Busch UI 0.5.3 — standalone Vanilla source. Synchronized verbatim, never imported at runtime. */
+/* BEGIN BUSCH SHARED UI 0.5.3 sha256:dd2fd00b90b36d4e1552b7fe4626028b695f9efd265af05172b54c329d64b510 */
 const BuschUI = (() => {
   const sourceVersion = '0.5.3';
   const cloneConfig = value => Array.isArray(value) ? value.map(cloneConfig)
@@ -53,7 +52,6 @@ const BuschUI = (() => {
       const next=cloneConfig(config);this._config=next;emitConfigChanged(this,next,options);return next;
     }
   }
-  // HA supplies no echo ID: match the earliest unacknowledged equal snapshot.
   const createEchoState=()=>({pending:[],received:new Set(),stale:[]});
   function queueEcho(state,config) {state.pending.push(cloneConfig(config));}
   function acceptEcho(state,next,current) {
@@ -71,15 +69,12 @@ const BuschUI = (() => {
     return !configsEqual(current,next);
   }
   function resolveMedia(config={},metadata={},defaultIcon='mdi:devices') {
-    // Allow list (S7.2): http(s), scheme-less relative or same-origin paths, raster data images.
-    // Browsers drop tab/newline inside URLs and leading control characters, so the scheme is checked without them.
     const safe=value=>{if(typeof value!=='string'||!value.trim())return null;const url=value.trim(),bare=url.replace(/[\t\n\r]/g,'').replace(/^[\u0000-\u0020]+/,'');
       return !/^[a-z][a-z0-9+.-]*:/i.test(bare)||/^(?:https?:|data:image\/(?:png|jpeg|webp|gif)[;,])/i.test(bare)?url:null;};
     const available=[metadata.entity_picture,metadata.device_picture,metadata.picture].map(safe).filter(Boolean),custom=safe(config.image),mode=config.display_mode||'auto';
     const images=mode==='icon'?[]:[...new Set((mode==='image'?[custom,...available]:[...available,custom]).filter(Boolean))];
     return {image:images[0]||null,images,icon:config.icon||metadata.icon||defaultIcon};
   }
-  /** Card-side action gate (M16/M17). 'user' always may act; 'admin' only when the card opts in with admin_actions: true. Not a security boundary. */
   function mayAct(hass,config,level='admin') {
     if (level==='user') return true;
     return !(config?.admin_actions===true&&hass?.user?.is_admin!==true);
@@ -94,7 +89,6 @@ const BuschUI = (() => {
     };
     next();return holder;
   }
-  // Own keys only (M19 remainder): 'constructor' or '__proto__' must not reach a class name.
   const STATUS_SEMANTICS=Object.freeze({success:'success',running:'success',online:'success',connected:'success',on:'success',idle:'warning',warning:'warning',partial:'warning',starting:'warning',stopping:'warning',paused:'warning',blocked:'warning',suspended:'warning',error:'error',failed:'error',neutral:'neutral',stopped:'neutral',offline:'neutral',disconnected:'neutral',off:'neutral',unavailable:'unavailable',unknown:'unknown'});
   function statusSemantic(status) {
     return typeof status==='string'&&Object.hasOwn(STATUS_SEMANTICS,status)?STATUS_SEMANTICS[status]:'unknown';
@@ -102,7 +96,6 @@ const BuschUI = (() => {
   function statusBadge(status,text,classPrefix='status-') {
     const badge=document.createElement('span');badge.className='status-badge '+classPrefix+statusSemantic(status);badge.textContent=text;return badge;
   }
-  // M67: one formatter per locale and options (building one costs far more than formatting).
   const numberFormats=new Map(),DEFAULT_NUMBER='{"maximumFractionDigits":1}';
   function numberFormat(locale,options) {
     const key=locale+'\u0000'+(options===undefined?DEFAULT_NUMBER:JSON.stringify(options));let format=numberFormats.get(key);
@@ -122,8 +115,6 @@ const BuschUI = (() => {
   const ha = {
     form() {
       const form=document.createElement('ha-form');
-      // HA lazy-loads ha-form. Retain its real selector contract and replay
-      // properties after upgrade; a free-text replacement would lose selectors.
       if (typeof customElements!=='undefined' && customElements.get && !customElements.get('ha-form') && customElements.whenDefined) {
         customElements.whenDefined('ha-form').then(()=>{
           const props=['hass','schema','data','computeLabel','computeHelper','computeError','disabled'].filter(key=>Object.hasOwn(form,key)).map(key=>[key,form[key]]);
@@ -147,11 +138,8 @@ const BuschUI = (() => {
     },
   };
   const tokens=Object.freeze({space1:'var(--ha-space-1, 4px)',space2:'var(--ha-space-2, 8px)',space3:'var(--ha-space-3, 12px)',space4:'var(--ha-space-4, 16px)',mediaRadius:'var(--ha-card-border-radius, 12px)',controlMinHeight:'44px',
-    // M63: the single inner radius step and the type scale, as --busch-* hooks over the HA tokens.
     radiusInner:'var(--busch-radius-inner,var(--ha-border-radius-md,8px))',fontSizeS:'var(--busch-font-size-s,var(--ha-font-size-s,12px))',
     fontSizeM:'var(--busch-font-size-m,var(--ha-font-size-m,14px))',fontSizeL:'var(--busch-font-size-l,var(--ha-font-size-l,16px))',
-    // #1320: focus ring colour, hook --busch-focus-color, default theme colour 60 % with the text colour (>= 3:1 on card and
-    // secondary surface, light/dark: #03a9f4 5.30/8.24 on the card, 4.21/7.88 on the secondary surface; blue alone was 2.63).
     focusColor:'var(--busch-focus-color,color-mix(in srgb,var(--primary-color,#03a9f4) 60%,var(--primary-text-color,#212121)))'});
   function language(hass,{legacy=false,browser=true}={}) {
     const code=hass?.locale?.language||(legacy&&hass?.language)||(browser&&typeof navigator!=='undefined'&&navigator.language)||'en';
@@ -171,7 +159,6 @@ const BuschUI = (() => {
     } catch(error) {return {ok:false,error};}
   }
   const addClass=(node,name)=>{if(!String(node.className||'').split(/\s+/).includes(name))node.className=((node.className||'')+' '+name).trim();};
-  // M61: level 1 opts the title into the HA card header step (family typography otherwise stays in charge).
   function header({node=document.createElement('div'),titleNode,subtitleNode,label,level}={}) {
     addClass(node,'busch-ui-header');node.setAttribute('role','group');
     const name=label??titleNode?.textContent;if(name)node.setAttribute('aria-label',name);
@@ -180,7 +167,6 @@ const BuschUI = (() => {
     if(subtitleNode)addClass(subtitleNode,'busch-ui-subtitle');
     return node;
   }
-  // The single level-2 step for section headings inside a card (below the card title, aria level 3).
   function sectionHeading({node=document.createElement('div'),text}={}) {
     if(!/^H[1-6]$/.test(node.tagName||'')){node.setAttribute('role','heading');node.setAttribute('aria-level','3');}
     addClass(node,'busch-ui-heading2');if(text!==undefined)node.textContent=text;return node;
@@ -193,7 +179,6 @@ const BuschUI = (() => {
     let binding=actionBindings.get(node);
     if(!binding){
       binding={};actionBindings.set(node,binding);
-      // Keep native keyboard activation and owning tablist arrow navigation.
       for(const type of ['keydown','keyup'])node.addEventListener(type,event=>{if(event.key==='Enter'||event.key===' ')event.stopPropagation();});
       node.addEventListener('click',event=>{event.stopPropagation();if(!node.disabled)binding.onClick?.(event);});
     }
@@ -210,29 +195,23 @@ const BuschUI = (() => {
     const summary=document.createElement('summary');summary.textContent=title;node.appendChild(summary);
     if(content)node.appendChild(content);return node;
   }
-  // M42: double-load safe registration. A second copy of a module (two resource URLs, a cache parameter) keeps
-  // the first class instead of throwing NotSupportedError, and the card picker entry is added only once.
   function register(name,cls,card) {
     if(!name)throw new Error('register requires an element name');if(typeof cls!=='function')throw new Error('register requires an element class');
     const existing=customElements.get(name);if(!existing)customElements.define(name,cls);
     if(card){const list=window.customCards||(window.customCards=[]);if(!list.some(entry=>entry?.type===card.type))list.push(card);}
     return existing||cls;
   }
-  // M28: one history entry per dialog (ui-regeln Regel 2, steps 1-4). Key buschUiDialog, never `dialog`:
-  // HA reads history.state.dialog itself. history.state is a copy, so the own entry is recognised by id.
   let dialogSerial=0;
   function dialogHistory({name='dialog',onClose}={}) {
     const id=String(++dialogSerial)+'-'+Math.random().toString(36).slice(2),history=window.history;let pushed=false,active=true;
-    try{history.pushState({buschUiDialog:{id,name}},'');pushed=true;}catch{/* private mode or rate limit: Escape/close still work */}
+    try{history.pushState({buschUiDialog:{id,name}},'');pushed=true;}catch{}
     const onTop=()=>history.state?.buschUiDialog?.id===id;
     const stop=()=>{active=false;window.removeEventListener('popstate',onPop);};
-    // Back gesture or navigation: the own entry is gone (or there never was one).
     function onPop(){if(!active||(pushed&&onTop()))return;stop();onClose?.('back');}
     window.addEventListener('popstate',onPop);
     return {get active(){return active},get pushed(){return pushed},id,
       close(){if(!active)return;stop();if(pushed&&onTop())history.back();}};
   }
-  // M28/R04: Tab and Shift+Tab cycle inside root, stray focus is pulled back, focus returns on release.
   const FOCUSABLE='button,[href],input,select,textarea,summary,[tabindex],ha-icon-button,ha-button,ha-switch,ha-checkbox,ha-textfield,ha-select,ha-input,ha-slider';
   function deepActive(start=document.activeElement){let active=start;while(active?.shadowRoot?.activeElement)active=active.shadowRoot.activeElement;return active;}
   function focusTrap(root,{initial}={}) {
@@ -248,8 +227,6 @@ const BuschUI = (() => {
     return {items,release({returnFocus=true}={}){if(!live)return;live=false;document.removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus,true);
       if(returnFocus&&previous&&previous.isConnected!==false)previous.focus?.();}};
   }
-  // M27: one state block for loading/empty/error/offline. The node is a live region from creation;
-  // passing it back updates it in place so the change is announced. Texts come from the card dictionary.
   const STATE_KINDS=Object.freeze({loading:{role:'status',live:'polite',icon:'mdi:timer-sand'},empty:{role:'status',live:'polite',icon:'mdi:inbox-outline'},
     offline:{role:'status',live:'polite',icon:'mdi:lan-disconnect'},error:{role:'alert',live:'assertive',icon:'mdi:alert-circle-outline'}});
   function stateBlock({node=document.createElement('div'),kind='empty',icon,title,hint,action:act}={}) {
@@ -264,15 +241,6 @@ const BuschUI = (() => {
     const parts=[symbol,text];if(act)parts.push(action({variant:'secondary',...act}));
     node.replaceChildren(...parts);return node;
   }
-  // M62/M63: opt-in base components. --busch-* tokens live on the opt-in classes (no :host: editor styles may sit
-  // in a light DOM style element) and fall back to HA tokens; :where keeps family rules in front. Inner radius: one step, 8 px
-  // (HA --ha-border-radius-md), below the 12 px card radius so nested surfaces read as inside the card.
-  // M26/E6: filled primary and destructive are a tonal fill (theme colour 50 % with the card surface) with the text colour,
-  // destructive text is the error colour mixed 70 % with the text colour: >= 4.5:1 in light and dark for #03a9f4 and #1c76be
-  // (white on #03a9f4 was 2.6:1, #212121 on #1c76be 3.4:1, filled red 4.3/3.8:1). HA blue and red stay as surface and border.
-  // #1320/M79: coloured symbols reach 3:1 on their surface (WCAG 1.4.11): notice icons are the tone colour 60 % with the text
-  // colour on the notice surface (light/dark info 4.72/7.25, warning 3.34/9.53, error 6.03/5.90; were 2.44, 1.56, 3.41), the text
-  // button is the theme colour 60 % with the text colour on the card (5.30/8.24, #1c76be 7.98/6.15; was 2.63, #1c76be dark 3.56).
   const styles=`
 :where(.busch-btn,.busch-chip,.busch-notice,.busch-kv,.busch-state,.busch-dialog){--busch-space-1:var(--ha-space-1,4px);--busch-space-2:var(--ha-space-2,8px);--busch-space-3:var(--ha-space-3,12px);--busch-space-4:var(--ha-space-4,16px);--busch-font-size-s:var(--ha-font-size-s,12px);--busch-font-size-m:var(--ha-font-size-m,14px);--busch-font-size-l:var(--ha-font-size-l,16px);--busch-radius-inner:var(--ha-border-radius-md,8px);--busch-font-weight-medium:var(--ha-font-weight-medium,500)}
 :where(.busch-btn){display:inline-flex;align-items:center;justify-content:center;gap:var(--busch-space-2,8px);box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;padding:0 var(--busch-space-3,12px);border:1px solid transparent;border-radius:var(--busch-radius-inner,8px);background:transparent;color:var(--primary-text-color,#212121);font:inherit;font-weight:var(--busch-font-weight-medium,500);cursor:pointer}
@@ -309,10 +277,6 @@ const BuschUI = (() => {
 :where(.busch-dialog-foot) :where([data-variant=destructive]:not(:last-child)){margin-inline-end:auto}
 @media (max-width:449px),(max-height:499px){:where(.busch-dialog){width:100%;max-width:none;min-height:90vh;max-height:100vh;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0}:where(.busch-dialog-foot){margin-top:auto}}
 `;
-  // Scoped bases: family layout/grid/padding and domain presentation override
-  // these fundamentals. No global selectors or services in shared primitives.
-  // The action base comes before the base components: an element with both classes (BuschUI.action on a .busch-btn) gets
-  // the busch-btn frame, radius and surface (all :where rules have zero specificity, so source order decides).
   const actionStyles=`
 :where(.busch-ui-action){border:0;border-radius:var(--ha-card-border-radius,12px);padding:var(--ha-space-2,8px) var(--ha-space-3,12px);color:var(--primary-text-color,#212121);background:var(--secondary-background-color,#eeeeee);box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;font:inherit;cursor:pointer}
 :where(.busch-ui-action):focus-visible{outline:2px solid ${tokens.focusColor};outline-offset:2px}
@@ -322,8 +286,6 @@ const BuschUI = (() => {
 :where(.busch-ui-action[data-variant=quiet]),:where(.busch-ui-action[data-variant=icon-only]),:where(.busch-ui-action[data-variant=overflow]){background:transparent}
 :where(.busch-ui-action):disabled{cursor:default;opacity:0.5}
 `;
-  // M26/E6: error and offline state icons mix the status colour 70 % with the text colour like the destructive text:
-  // error 6.56/5.46:1, offline 3.42/9.60:1 on the card (light/dark render themes).
   const cardStyles=actionStyles+styles+`
 .busch-ui-header{min-width:0}.busch-ui-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where(.busch-ui-title[data-level="1"]){font-size:var(--ha-card-header-font-size,var(--ha-font-size-2xl,24px));font-weight:var(--ha-font-weight-medium,500);color:var(--primary-text-color,#212121)}
@@ -336,8 +298,6 @@ const BuschUI = (() => {
 .busch-state-title{font-weight:var(--ha-font-weight-medium,500);overflow-wrap:anywhere}
 .busch-state-hint{color:var(--secondary-text-color,#727272);font-size:var(--ha-font-size-s,12px);overflow-wrap:anywhere}
 `;
-  // #1320 (Etappe I): the validation text is the error colour 70 % with the text colour like the destructive text, >= 4.5:1 on
-  // the card and the secondary surface in light and dark (light/dark card 6.56/5.46; red alone was 4.29/3.97).
   const editorStyles=cardStyles+`
 :host(.busch-ui-editor),.busch-ui-editor{display:block;min-width:0;color:var(--primary-text-color,#212121);font:inherit}
 :host(.busch-ui-editor) ha-form,.busch-ui-editor ha-form{display:block;min-width:0}.busch-ui-section{min-width:0}
